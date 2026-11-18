@@ -27,7 +27,7 @@ Repeated ids (several chunks from one page): precision counts every slot; the ot
 
 ## Answer judge (LLM-as-judge)
 
-Two binary criteria, each with its own prompt. The judge writes a critique first, then `pass` or `fail`.
+Two binary criteria, each with its own prompt. The judge writes its check first, then a last line `VERDICT: pass` or `VERDICT: fail`. Two checks run before the LLM, as plain code: a bare "I don't know" is faithful (no claims) and not relevant (no answer), and for faithfulness, any line in a ``` code block that is not written out in a source fails the answer (`unsupported_code_lines`).
 
 | Criterion | Question it answers | Sees the sources? |
 |---|---|---|
@@ -54,6 +54,26 @@ agreement(my_labels, judge_labels)
 ```
 
 TPR: of the answers you passed, how many the judge passed. TNR: of the answers you failed, how many the judge failed. Report both, because a judge that passes everything gets high raw agreement when most answers are good.
+
+## Judge results on docs-rag
+
+50 answers from docs-rag, a RAG app over the FastAPI docs (25 questions, each answered with vector search and with hybrid + rerank, by llama3.1:8b), labeled pass/fail by hand. The judge was tuned on 20 dev examples, then frozen and run once on 30 held-out test examples.
+
+| Judge: qwen2.5:7b + code check | n | Agreement | TPR | TNR |
+|---|---|---|---|---|
+| Faithfulness, dev (tuned on these) | 20 | 90% | 90% | 90% |
+| **Faithfulness, test (held out)** | 30 | **77%** | 76% | 78% |
+| Relevance, test | 30 | 77% | 77% | n/a, no failing labels |
+
+The honest number is the test row. The drop from 90% to 77% is what tuning on 20 examples costs.
+
+What the judge still gets wrong (7 test misses):
+- Hedged answers: sentences like "the sources don't say whether X" are marked unsupported (3).
+- Too literal: a claim that directly follows from a source is marked unsupported (2).
+- Misses a subtle unsupported inference (2).
+- Relevance drifts into completeness: "does not give specific details" counts as a fail.
+
+Limits: 50 labels is small. Hamel Husain suggests about 100 per failure mode, so treat these numbers as rough. The prompt history and the score of each version are in `src/ragmeter/llm_judge.py`.
 
 ## Develop
 

@@ -5,6 +5,7 @@ from ragmeter.llm_judge import (
     judge,
     ollama_llm,
     parse_verdict,
+    unsupported_code_lines,
 )
 from ragmeter.retrieval import (
     evaluate,
@@ -31,4 +32,5 @@ __all__ = [
     "precision_at_k",
     "recall_at_k",
     "reciprocal_rank_at_k",
+    "unsupported_code_lines",
 ]

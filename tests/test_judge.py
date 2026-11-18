@@ -1,6 +1,6 @@
 import pytest
 
-from ragmeter import agreement, build_judge_prompt, judge, parse_verdict
+from ragmeter import agreement, build_judge_prompt, judge, parse_verdict, unsupported_code_lines
 
 
 def fake_llm(reply):
@@ -106,3 +106,96 @@ def test_agreement_bad_label_raises():
 def test_agreement_length_mismatch_raises():
     with pytest.raises(ValueError):
         agreement(["pass", "fail"], ["pass"])
+
+
+def test_faithfulness_prompt_renders_placeholder_rule_and_examples():
+    prompt = build_judge_prompt("faithfulness", "Q?", "A.", ["chunk"])
+    assert "{* ../../docs_src/example.py hl[3] *}" in prompt  # braces render once, not doubled
+    assert "VERDICT: fail" in prompt and "VERDICT: pass" in prompt
+
+
+def test_parse_error_shows_end_of_reply():
+    reply = '{"critique": "' + "x" * 500 + 'TAIL'
+    with pytest.raises(ValueError, match="TAIL"):
+        parse_verdict(reply)
+
+
+def test_ollama_llm_sends_context_size_and_no_format(monkeypatch):
+    import io
+    import json as _json
+    import urllib.request
+
+    from ragmeter import ollama_llm
+
+    sent = {}
+
+    def fake_urlopen(request, timeout):
+        sent.update(_json.loads(request.data))
+        return io.BytesIO(_json.dumps({"message": {"content": "ok"}}).encode())
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    assert ollama_llm("qwen2.5:7b")("hi") == "ok"
+    assert sent["options"] == {"temperature": 0.0, "num_ctx": 8192}
+    assert "format" not in sent  # plain text by default
+
+
+# --- v4: plain text verdict line, refusals decided by rule ---
+
+def test_parse_plain_text_last_verdict_line_wins():
+    reply = "claim -> [1] 'words'\nThe verdict depends on code.\nother -> UNSUPPORTED\nVERDICT: fail"
+    verdict, critique = parse_verdict(reply)
+    assert verdict == "fail"
+    assert critique.endswith("other -> UNSUPPORTED")
+
+
+def test_parse_plain_text_survives_double_quotes_in_code():
+    reply = 'return {"search": q} -> UNSUPPORTED\nVERDICT: fail'
+    assert parse_verdict(reply)[0] == "fail"
+
+
+@pytest.mark.parametrize("answer", ["I don't know.", "i do not know", "I don\u2019t know!"])
+def test_bare_refusal_is_decided_without_llm(answer):
+    llm = fake_llm("VERDICT: fail")
+    assert judge("faithfulness", "Q?", answer, llm)["verdict"] == "pass"
+    assert judge("relevance", "Q?", answer, llm)["verdict"] == "fail"
+    assert llm.seen == []
+
+
+def test_refusal_with_more_text_still_goes_to_llm():
+    llm = fake_llm("VERDICT: pass")
+    judge("faithfulness", "Q?", "I don't know. The sources cover memory only.", llm, ["c"])
+    assert len(llm.seen) == 1
+
+
+# --- v5: code lines are checked by code ---
+
+PLACEHOLDER_SOURCE = "tutorial/cors.md | Use CORSMiddleware\n{* ../../docs_src/cors/tutorial001_py310.py hl[2] *}"
+TOML_SOURCE = 'fastapi-cli.md | Configure\n```toml\n[tool.fastapi]\nentrypoint = "main:app"\n```'
+
+
+def test_code_next_to_placeholder_is_unsupported():
+    answer = "Use it:\n```python\nfrom fastapi.middleware.cors import CORSMiddleware\napp.add_middleware(\n    CORSMiddleware,\n)\n```"
+    missing = unsupported_code_lines(answer, [PLACEHOLDER_SOURCE])
+    assert "from fastapi.middleware.cors import CORSMiddleware" in missing
+    assert ")" not in missing  # bracket-only lines are skipped
+
+
+def test_code_written_out_in_a_source_is_supported():
+    answer = "Like this:\n```toml\n[tool.fastapi]\nentrypoint = 'main:app'\n```"  # quote style differs
+    assert unsupported_code_lines(answer, [TOML_SOURCE]) == []
+
+
+def test_comments_and_answers_without_code_are_ignored():
+    answer = "```python\n# open the pool here\n...\n```"
+    assert unsupported_code_lines(answer, ["anything"]) == []
+    assert unsupported_code_lines("No code at all.", ["anything"]) == []
+
+
+def test_judge_fails_unsupported_code_without_llm_call():
+    llm = fake_llm("VERDICT: pass")
+    answer = "```python\ndef lifespan():\n    yield\n```"
+    result = judge("faithfulness", "Q?", answer, llm, [PLACEHOLDER_SOURCE])
+    assert result["verdict"] == "fail" and "def lifespan():" in result["critique"]
+    assert llm.seen == []
+    judge("relevance", "Q?", answer, llm, [PLACEHOLDER_SOURCE])  # relevance still asks the LLM
+    assert len(llm.seen) == 1
