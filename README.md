@@ -75,6 +75,39 @@ What the judge still gets wrong (7 test misses):
 
 Limits: 50 labels is small. Hamel Husain suggests about 100 per failure mode, so treat these numbers as rough. The prompt history and the score of each version are in `src/ragmeter/llm_judge.py`.
 
+## Synthetic test questions
+
+Writing test questions by hand is slow. `ragmeter` can draft them: an LLM reads one passage and writes a question that the passage answers, so the passage's document is the expected answer.
+
+```python
+from ragmeter import QUESTION_SCHEMA, ollama_llm, passages_from_folder, plan_questions, write_question
+
+passages = passages_from_folder("docs/")        # or your own chunks: [{"doc_id", "heading", "text"}]
+plan = plan_questions(passages, n=40, seed=42)  # 1 passage per document, style x persona spread evenly
+llm = ollama_llm("qwen2.5:7b", format=QUESTION_SCHEMA)
+rows = [write_question(item, llm) for item in plan]
+# {"question": ..., "quote": ..., "doc_id": ..., "style": "paraphrase", "overlap": 0.4, "problems": []}
+```
+
+- **Dimensions, not luck.** Each question gets one style (paraphrase, keyword, detail) and one persona (beginner, experienced). Code assigns them evenly; the LLM only writes the words.
+- **Checks by code.** `quote_not_in_passage`: the sentence that should answer the question is not in the passage. `mentions_source`: says "the passage" or "the document". `copies_passage`: 6 or more words in a row copied from the passage.
+- **`overlap`**: the share of the question's words that appear in the passage. Generated questions tend to score higher than real ones, which makes them easier for keyword search.
+
+Review every question before you use it. The checks catch known mistakes, not all of them. Questions come from one passage each (single-hop), so they cannot test questions whose answer needs two pages.
+
+### Results on docs-rag
+
+40 questions on 40 FastAPI docs pages, written by qwen2.5:7b (about 2 seconds each), then reviewed by hand.
+
+| Review decision | Questions |
+|---|---|
+| Used as written | 0 |
+| Kept after a rewrite | 28 |
+| Dropped | 12 |
+
+- The checks flagged 8 questions, and all 8 needed a rewrite or a drop. The other 32 were not flagged, and all 32 needed work too. A flag is a reliable warning, but no flag does not mean the question is good.
+- Use the generator for drafts. It picks the pages and the facts to ask about, and a person writes the final question.
+
 ## Develop
 
 ```bash
