@@ -1,5 +1,5 @@
 """ragmeter: test any RAG system. Retrieval metrics, an LLM judge for answers, judge agreement,
-and synthetic test questions."""
+synthetic test questions, and reports that compare two runs."""
 from ragmeter.agreement import agreement
 from ragmeter.llm_judge import (
     build_judge_prompt,
@@ -7,6 +7,15 @@ from ragmeter.llm_judge import (
     ollama_llm,
     parse_verdict,
     unsupported_code_lines,
+)
+from ragmeter.report import (
+    compare,
+    html_report,
+    load_results,
+    make_results,
+    markdown_summary,
+    save_results,
+    score_runs,
 )
 from ragmeter.retrieval import (
     evaluate,
@@ -30,7 +39,7 @@ from ragmeter.synthetic import (
     write_question,
 )
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "QUESTION_SCHEMA",
@@ -38,12 +47,17 @@ __all__ = [
     "build_judge_prompt",
     "build_question_prompt",
     "check_question",
+    "compare",
     "evaluate",
     "first_relevant_rank",
     "generate_questions",
     "hit_at_k",
+    "html_report",
     "judge",
+    "load_results",
     "longest_copied_run",
+    "make_results",
+    "markdown_summary",
     "ndcg_at_k",
     "ollama_llm",
     "parse_question",
@@ -53,6 +67,8 @@ __all__ = [
     "precision_at_k",
     "recall_at_k",
     "reciprocal_rank_at_k",
+    "save_results",
+    "score_runs",
     "unsupported_code_lines",
     "word_overlap",
     "write_question",

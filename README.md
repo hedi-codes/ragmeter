@@ -1,6 +1,12 @@
 # ragmeter
 
-Test any RAG system. Work in progress.
+Test any RAG system: retrieval metrics, an LLM judge you can check against your own labels, synthetic test questions, and a CI gate that fails a pull request when scores drop.
+
+```bash
+pip install "git+https://github.com/hedi-codes/ragmeter@v0.4.0"
+```
+
+Not on PyPI. No required dependencies. Python 3.10 or later. The LLM parts call a local model through Ollama, or any function you pass in.
 
 ## Retrieval metrics
 
@@ -107,6 +113,57 @@ Review every question before you use it. The checks catch known mistakes, not al
 
 - The checks flagged 8 questions, and all 8 needed a rewrite or a drop. The other 32 were not flagged, and all 32 needed work too. A flag is a reliable warning, but no flag does not mean the question is good.
 - Use the generator for drafts. It picks the pages and the facts to ask about, and a person writes the final question.
+
+## Reports and the CI gate
+
+Save each eval run as a results file, then compare two runs.
+
+```python
+from ragmeter import make_results, save_results, score_runs
+
+systems = {"Hybrid + rerank": score_runs(runs, k=5, questions=question_texts)}
+save_results(make_results(systems, k=5, label="my-rag"), "eval/results.json")
+```
+
+```bash
+ragmeter report eval/results.json --html report.html
+ragmeter compare main.json eval/results.json --max-drop 0.05 \
+    --systems "Hybrid + rerank" --metrics hit_rate,mrr --html report.html
+```
+
+- `compare` exits with 1 if a gated score fell by more than `--max-drop` (0.05 = 5 points), else 0.
+- Gate a few headline scores. The rest are still shown, as diagnostics.
+- The HTML report is one file with no JavaScript. It lists every question with its top k results, and puts the questions that changed first: newly missed, newly found, moved down, moved up.
+- A hit rate change is also shown in questions. Over n questions, one question moves the hit rate by 1/n, so with 30 questions a drop of 0.033 is one question.
+
+### GitHub Action
+
+Commit your results file. On each pull request, the action compares it with the same file on the base branch, writes a summary on the run page, and uploads the HTML report as an artifact.
+
+```yaml
+on: pull_request
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: hedi-codes/ragmeter@v0.4.0
+        with:
+          results: eval/results.json
+          systems: Hybrid + rerank
+          metrics: hit_rate,mrr
+          max-drop: "0.05"
+```
+
+| Input | Default | Meaning |
+|---|---|---|
+| `results` | required | Results file in this branch |
+| `baseline` | empty | A baseline file. If empty, read `results` from `baseline-ref` |
+| `baseline-ref` | the PR base branch | Where the baseline comes from |
+| `max-drop` | `0.05` | Largest allowed drop |
+| `metrics`, `systems` | all | What is gated |
+
+If the base branch has no results file yet, the run passes with a note. The action does not run your RAG system; you run the eval and commit the results. A real example: [docs-rag](https://github.com/hedi-codes/docs-rag).
 
 ## Develop
 
