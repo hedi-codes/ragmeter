@@ -4,12 +4,26 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ragmeter"
-version = "0.3.0"
-description = "Test any RAG system: retrieval metrics, answer metrics, and an LLM judge you can check."
+version = "0.4.0"
+description = "Test any RAG system: retrieval metrics, an LLM judge you can check, and a CI gate with an HTML report."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
 dependencies = []
+keywords = ["rag", "evaluation", "retrieval", "llm", "llm-as-judge", "ci"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Homepage = "https://github.com/hedi-codes/ragmeter"
+Issues = "https://github.com/hedi-codes/ragmeter/issues"
+
+[project.scripts]
+ragmeter = "ragmeter.cli:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
