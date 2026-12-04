@@ -1,0 +1,87 @@
+name: ragmeter gate
+description: Fail a pull request when a RAG eval score drops by more than a set amount, and upload an HTML report.
+author: hedi-codes
+branding:
+  icon: bar-chart-2
+  color: blue
+
+inputs:
+  results:
+    description: Path to the results JSON in this branch (written by your eval script with ragmeter.save_results).
+    required: true
+  baseline:
+    description: Path to a baseline results file. If empty, the baseline is read from baseline-ref.
+    default: ""
+  baseline-ref:
+    description: Branch or ref to read the baseline from (same path as results). Default is the pull request's base branch.
+    default: ""
+  max-drop:
+    description: Largest allowed drop, in score units. 0.05 = 5 points.
+    default: "0.05"
+  metrics:
+    description: Comma-separated metrics to gate, for example "hit_rate,mrr". Empty = all.
+    default: ""
+  systems:
+    description: Comma-separated systems to gate, for example "Hybrid + rerank". Empty = all.
+    default: ""
+  python-version:
+    description: Python used to run ragmeter.
+    default: "3.12"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v6
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    # Installs ragmeter from this action's own files, so @v0.4.0 always runs the 0.4.0 code.
+    - name: Install ragmeter
+      shell: bash
+      run: python -m pip install --quiet "$GITHUB_ACTION_PATH"
+
+    - name: Find the baseline
+      shell: bash
+      env:
+        RESULTS: ${{ inputs.results }}
+        BASELINE: ${{ inputs.baseline }}
+        REF: ${{ inputs.baseline-ref || github.base_ref }}
+      run: |
+        out="$RUNNER_TEMP/ragmeter-baseline.json"
+        rm -f "$out"
+        if [ -n "$BASELINE" ]; then
+          cp "$BASELINE" "$out"
+        elif [ -z "$REF" ]; then
+          echo "::error::No baseline. Run on pull_request, or set baseline or baseline-ref."
+          exit 2
+        else
+          git fetch --no-tags --depth=1 origin "$REF"
+          if git show "FETCH_HEAD:$RESULTS" > "$out" 2>/dev/null; then
+            echo "Baseline: $RESULTS on $REF"
+          else
+            rm -f "$out"
+            echo "::notice::$REF has no $RESULTS yet. Nothing to compare, so this run passes."
+          fi
+        fi
+
+    - name: Compare
+      shell: bash
+      env:
+        RESULTS: ${{ inputs.results }}
+        MAX_DROP: ${{ inputs.max-drop }}
+        METRICS: ${{ inputs.metrics }}
+        SYSTEMS: ${{ inputs.systems }}
+      run: |
+        args=(--max-drop "$MAX_DROP" --missing-baseline-ok
+              --html "$RUNNER_TEMP/ragmeter-report/report.html" --summary "$GITHUB_STEP_SUMMARY")
+        if [ -n "$METRICS" ]; then args+=(--metrics "$METRICS"); fi
+        if [ -n "$SYSTEMS" ]; then args+=(--systems "$SYSTEMS"); fi
+        ragmeter compare "$RUNNER_TEMP/ragmeter-baseline.json" "$RESULTS" "${args[@]}"
+
+    - name: Upload the HTML report
+      if: always()
+      uses: actions/upload-artifact@v5
+      with:
+        name: ragmeter-report
+        path: ${{ runner.temp }}/ragmeter-report/
+        if-no-files-found: ignore

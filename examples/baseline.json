@@ -1,0 +1,204 @@
+{
+  "ragmeter_version": "0.4.0",
+  "created": "2026-11-21T18:00:00+00:00",
+  "label": "example",
+  "k": 5,
+  "systems": {
+    "Vector": {
+      "scores": {
+        "hit_rate": 0.8,
+        "mrr": 0.7,
+        "precision": 0.16,
+        "recall": 0.8,
+        "ndcg": 0.7261859507142916,
+        "n": 5
+      },
+      "questions": [
+        {
+          "id": "How do I allow requests from another domain?",
+          "question": "How do I allow requests from another domain?",
+          "relevant": [
+            "tutorial/cors.md"
+          ],
+          "retrieved": [
+            "tutorial/cors.md"
+          ],
+          "scores": {
+            "hit_rate": 1.0,
+            "mrr": 1.0,
+            "precision": 0.2,
+            "recall": 1.0,
+            "ndcg": 1.0
+          }
+        },
+        {
+          "id": "How do I run code after returning a response?",
+          "question": "How do I run code after returning a response?",
+          "relevant": [
+            "tutorial/background-tasks.md"
+          ],
+          "retrieved": [
+            "advanced/events.md",
+            "tutorial/background-tasks.md"
+          ],
+          "scores": {
+            "hit_rate": 1.0,
+            "mrr": 0.5,
+            "precision": 0.2,
+            "recall": 1.0,
+            "ndcg": 0.6309297535714575
+          }
+        },
+        {
+          "id": "How do I declare a path parameter with a type?",
+          "question": "How do I declare a path parameter with a type?",
+          "relevant": [
+            "tutorial/path-params.md"
+          ],
+          "retrieved": [
+            "tutorial/path-params.md"
+          ],
+          "scores": {
+            "hit_rate": 1.0,
+            "mrr": 1.0,
+            "precision": 0.2,
+            "recall": 1.0,
+            "ndcg": 1.0
+          }
+        },
+        {
+          "id": "How do I return a different status code?",
+          "question": "How do I return a different status code?",
+          "relevant": [
+            "tutorial/response-status-code.md"
+          ],
+          "retrieved": [
+            "advanced/response-change-status-code.md"
+          ],
+          "scores": {
+            "hit_rate": 0.0,
+            "mrr": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "ndcg": 0.0
+          }
+        },
+        {
+          "id": "How do I read a cookie?",
+          "question": "How do I read a cookie?",
+          "relevant": [
+            "tutorial/cookie-params.md"
+          ],
+          "retrieved": [
+            "tutorial/cookie-params.md"
+          ],
+          "scores": {
+            "hit_rate": 1.0,
+            "mrr": 1.0,
+            "precision": 0.2,
+            "recall": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      ]
+    },
+    "Hybrid + rerank": {
+      "scores": {
+        "hit_rate": 1.0,
+        "mrr": 0.9,
+        "precision": 0.2,
+        "recall": 1.0,
+        "ndcg": 0.9261859507142916,
+        "n": 5
+      },
+      "questions": [
+        {
+          "id": "How do I allow requests from another domain?",
+          "question": "How do I allow requests from another domain?",
+          "relevant": [
+            "tutorial/cors.md"
+          ],
+          "retrieved": [
+            "tutorial/cors.md"
+          ],
+          "scores": {
+            "hit_rate": 1.0,
+            "mrr": 1.0,
+            "precision": 0.2,
+            "recall": 1.0,
+            "ndcg": 1.0
+          }
+        },
+        {
+          "id": "How do I run code after returning a response?",
+          "question": "How do I run code after returning a response?",
+          "relevant": [
+            "tutorial/background-tasks.md"
+          ],
+          "retrieved": [
+            "tutorial/background-tasks.md"
+          ],
+          "scores": {
+            "hit_rate": 1.0,
+            "mrr": 1.0,
+            "precision": 0.2,
+            "recall": 1.0,
+            "ndcg": 1.0
+          }
+        },
+        {
+          "id": "How do I declare a path parameter with a type?",
+          "question": "How do I declare a path parameter with a type?",
+          "relevant": [
+            "tutorial/path-params.md"
+          ],
+          "retrieved": [
+            "tutorial/path-params.md"
+          ],
+          "scores": {
+            "hit_rate": 1.0,
+            "mrr": 1.0,
+            "precision": 0.2,
+            "recall": 1.0,
+            "ndcg": 1.0
+          }
+        },
+        {
+          "id": "How do I return a different status code?",
+          "question": "How do I return a different status code?",
+          "relevant": [
+            "tutorial/response-status-code.md"
+          ],
+          "retrieved": [
+            "advanced/response-change-status-code.md",
+            "tutorial/response-status-code.md"
+          ],
+          "scores": {
+            "hit_rate": 1.0,
+            "mrr": 0.5,
+            "precision": 0.2,
+            "recall": 1.0,
+            "ndcg": 0.6309297535714575
+          }
+        },
+        {
+          "id": "How do I read a cookie?",
+          "question": "How do I read a cookie?",
+          "relevant": [
+            "tutorial/cookie-params.md"
+          ],
+          "retrieved": [
+            "tutorial/cookie-params.md"
+          ],
+          "scores": {
+            "hit_rate": 1.0,
+            "mrr": 1.0,
+            "precision": 0.2,
+            "recall": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      ]
+    }
+  }
+}
